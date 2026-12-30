@@ -1,0 +1,582 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>中翻英自我測驗</title>
+<style>
+:root{
+--bg:#f6f5f1;--card:#fff;--text:#1d1d1b;
+--sub:#6b6a66;--line:#e4e2db;
+--accent:#2f6fed;--accent-soft:#e6eefe;
+--ok:#1f9d55;--ok-soft:#e3f5ea;
+--warn:#b45309;--warn-soft:#fef3c7
+}
+@media(prefers-color-scheme:dark){
+:root{
+--bg:#151514;--card:#1f1f1d;--text:#f0efe9;
+--sub:#a3a29b;--line:#33332f;
+--accent:#7aa2ff;--accent-soft:#232c45;
+--ok:#4cc582;--ok-soft:#1c3226;
+--warn:#fbbf24;--warn-soft:#332a12
+}}
+*{box-sizing:border-box}
+body{
+margin:0;background:var(--bg);color:var(--text);
+font-family:-apple-system,"PingFang TC","Noto Sans TC",
+"Microsoft JhengHei",sans-serif;line-height:1.5;
+padding-top:env(safe-area-inset-top,0px);
+padding-bottom:env(safe-area-inset-bottom,0px)
+}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 6px;line-height:1.25}
+.desc{font-size:15px;color:var(--sub);margin:0 0 16px}
+.card,.bank-card{
+background:var(--card);border:1px solid var(--line);
+border-radius:14px;padding:16px;margin-bottom:12px
+}
+.btn{
+display:flex;justify-content:space-between;align-items:center;
+width:100%;border:1px solid var(--line);
+background:var(--card);color:var(--text);
+border-radius:12px;padding:14px 16px;
+font:inherit;cursor:pointer;text-align:left
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn small{font-size:12px;opacity:.85;font-weight:400}
+.actions{display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.bar button{
+border:1px solid var(--line);background:var(--card);
+color:var(--text);border-radius:99px;
+padding:8px 14px;font:inherit;cursor:pointer
+}
+.bar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar button:disabled{opacity:.4;cursor:not-allowed}
+.unit{margin-bottom:14px}
+.unit-title{
+display:flex;align-items:center;gap:8px;
+font-size:15px;font-weight:700;color:var(--accent);
+margin-bottom:8px;cursor:pointer
+}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.item{
+display:flex;align-items:center;gap:6px;
+background:var(--bg);border:1px solid var(--line);
+padding:6px 10px;border-radius:99px;
+font-size:13px;cursor:pointer
+}
+.item input,.unit-title input{accent-color:var(--accent);cursor:pointer}
+.meta{
+display:flex;justify-content:space-between;
+font-size:13px;color:var(--sub);margin-bottom:8px
+}
+.q{font-size:17px;font-weight:600;margin-bottom:10px;line-height:1.5}
+textarea{
+width:100%;min-height:88px;border:1px solid var(--line);
+border-radius:12px;padding:12px;font:inherit;font-size:15px;
+background:var(--bg);color:var(--text);resize:vertical
+}
+textarea:focus{outline:none;border-color:var(--accent)}
+.res{
+margin-top:12px;padding:12px 14px;border-radius:12px;
+background:var(--accent-soft);
+border-left:4px solid var(--accent);display:none
+}
+.res.ok{background:var(--ok-soft);border-left-color:var(--ok)}
+.res.part{background:var(--warn-soft);border-left-color:var(--warn)}
+.score{font-weight:700;margin-bottom:4px}
+.ref{color:var(--sub);font-size:14px}
+.total{
+background:var(--card);border:1px solid var(--line);
+border-radius:14px;padding:16px;text-align:center;
+font-size:20px;font-weight:700;margin:14px 0;display:none
+}
+.bank-unit{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.bank-zh{font-weight:600;margin-bottom:4px}
+.bank-en{color:var(--sub);font-style:italic;font-size:14px}
+.bank-alt{color:var(--sub);font-size:13px;margin-top:5px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+
+<h1>中翻英自我測驗</h1>
+
+<section id="v-home">
+<p class="desc">
+選擇單元與題目範圍，一次寫完所有題目後再交卷對答案。<br>
+評分方式：依照單字順序比對，一字一分，支援縮寫。
+</p>
+<div class="actions">
+<button class="btn primary" id="goQuiz">
+<span>開始測驗</span>
+<small>選擇範圍 → 作答 → 交卷評分</small>
+</button>
+<button class="btn" id="goBank">
+<span>完整題庫</span>
+<small>檢視所有單元與中英對照</small>
+</button>
+</div>
+</section>
+
+<section id="v-scope" class="hide">
+<div id="list"></div>
+<div class="bar">
+<button id="all">全選</button>
+<button id="clear">清除</button>
+<button id="inv">反選</button>
+<button class="primary" id="start">開始測驗</button>
+<button id="back1">返回主畫面</button>
+</div>
+</section>
+
+<section id="v-quiz" class="hide">
+<div id="cards"></div>
+<div class="total" id="total"></div>
+<div class="bar" style="justify-content:center">
+<button class="primary" id="submit">交卷對答案</button>
+<button id="retry">重新測驗</button>
+<button id="back2">返回選擇範圍</button>
+</div>
+</section>
+
+<section id="v-bank" class="hide">
+<div id="bankList"></div>
+<div class="bar" style="justify-content:center">
+<button id="back3">返回主畫面</button>
+</div>
+</section>
+
+</main>
+
+<script>
+// 題庫格式：
+// [單元, 中文題目, 標準答案, 可接受的替代答案]
+
+var D=[
+["U17","我不認為做所有的家事是媽媽的責任",
+"I don't think that doing all the housework is a mother's responsibility.",
+["I do not think that doing all the housework is a mother's responsibility."]],
+
+["U17","反而，家中所有成員都應該分擔家事並輪流打掃屋子",
+"Instead, all family members should share housework and take turns tidying up the house.",
+[]],
+
+["U17","許多廚房常見的東西能幫助清除棘手的汙漬，如小蘇打粉和醋",
+"Many things commonly seen in the kitchen can help get rid of stubborn stains, such as baking soda and vinegar.",
+[]],
+
+["U17","因此，下次你要讓物品一塵不染有困難時，何不試一下這些訣竅？",
+"Therefore, next time you have difficulty making things spotless, why not try these tips?",
+[]],
+
+["U18","Jessica 感染了流行性感冒，她感到全身疼痛。",
+"Infected with the flu, Jessica felt pain all over her body.",
+[]],
+
+["U18","為了不要傳染給同學，她必須待在家裡五天。",
+"In order not to pass it on to her classmates, she had to stay at home for five days.",
+["In order not to pass it on to her classmates, she had to stay home for five days."]],
+
+["U18","感到頭暈和噁心，Michael 約診看醫生。",
+"Feeling dizzy and nauseous, Michael made an appointment to see a doctor.",
+[]],
+
+["U18","醫生跟他說這些症狀是由疲累所引起的，並叫他多休息。",
+"The doctor told him that the symptoms were caused by fatigue and asked him to take lots of rest.",
+[]],
+
+["U19","為了要出國，預先申請簽證和護照是重要的。",
+"It is important to apply for a visa and passport in advance so that you can travel abroad.",
+["It's important to apply for a visa and passport in advance so that you can travel abroad."]],
+
+["U19","否則，你會過不了海關，且會被迫取消你的旅行。",
+"Otherwise, you won't be able to go through the customs and will be forced to cancel your trip.",
+["Otherwise, you will not be able to go through the customs and will be forced to cancel your trip."]],
+
+["U19","雖然我今年一直都很忙碌，但是我仍然騰出時間去渡假。",
+"Busy as I have been this year, I still made time to go on a vacation.",
+[]],
+
+["U19","事實上，我甚至自己計畫行程與預定飯店和班機。",
+"In fact, I even planned the schedule and booked the hotel rooms and flights on my own.",
+[]],
+
+["U20","太魯閣令人屏息的景色讓它成為臺灣最受歡迎的觀光景點之一。",
+"The breathtaking scenery in Taroko Gorge makes it one of the most popular tourist attractions in Taiwan.",
+[]],
+
+["U20","事實上，到臺灣一趟沒去太魯閣是不完整的。",
+"In fact, a trip to Taiwan is not complete without visiting Taroko Gorge.",
+["In fact, a trip to Taiwan isn't complete without visiting Taroko Gorge."]],
+
+["U20","我上一次去日本時，我去了很多值得一遊的地方，如寺廟和宮殿。",
+"When I went to Japan last time, I went to many places that were worth visiting, such as temples and palaces.",
+[]],
+
+["U20","同時，我也買了很多紀念品給我在臺灣的家人和朋友。",
+"In the meantime, I also bought many souvenirs for my family and friends in Taiwan.",
+[]],
+
+["U21","旅遊能讓人們暫時遠離他們繁忙的工作。",
+"Traveling makes it possible for people to stay away from their busy work temporarily.",
+[]],
+
+["U21","在稍作休息並恢復能量之後，大多數的人更有效率地工作。",
+"After taking a break and restoring energy, most people can work more efficiently.",
+[]],
+
+["U21","旅遊對有些人來說是一種放鬆的方式，對另一些人來說是學習的機會。",
+"Traveling is a way to relax for some while it is a chance to learn for others.",
+[]],
+
+["U21","然而，對我而言，旅遊讓我能體驗與探索世界各地的文化與習俗。",
+"However, for me, traveling allows me to experience and explore cultures and customs around the world.",
+[]]
+];
+
+var $=function(id){return document.getElementById(id)};
+var U={},sel=new Set(),cur=[];
+var answers={};
+var submitted=false;
+
+function view(id){
+["v-home","v-scope","v-quiz","v-bank"].forEach(function(v){
+$(v).classList.toggle("hide",v!==id);
+});
+}
+
+function groups(){
+U={};
+D.forEach(function(q,i){
+if(!U[q[0]])U[q[0]]=[];
+U[q[0]].push(i);
+});
+return Object.keys(U);
+}
+
+function renderList(){
+var box=$("list");
+box.innerHTML="";
+
+groups().forEach(function(u){
+var ids=U[u];
+var g=document.createElement("div");
+g.className="unit";
+
+var t=document.createElement("label");
+t.className="unit-title";
+
+var c=document.createElement("input");
+c.type="checkbox";
+c.dataset.u=u;
+
+var n=ids.filter(function(i){return sel.has(i)}).length;
+c.checked=n===ids.length;
+c.indeterminate=n>0&&n<ids.length;
+
+c.onchange=function(){
+ids.forEach(function(i){
+c.checked?sel.add(i):sel.delete(i);
+});
+renderList();
+};
+
+var s=document.createElement("span");
+s.textContent=u+"（點擊全選／取消本單元）";
+t.append(c,s);
+
+var grid=document.createElement("div");
+grid.className="grid";
+
+ids.forEach(function(i){
+var q=D[i];
+var lab=document.createElement("label");
+lab.className="item";
+
+var cb=document.createElement("input");
+cb.type="checkbox";
+cb.className="qcb-"+u;
+cb.dataset.i=i;
+cb.checked=sel.has(i);
+
+cb.onchange=function(){
+cb.checked?sel.add(i):sel.delete(i);
+renderList();
+};
+
+var sp=document.createElement("span");
+sp.textContent=q[1].slice(0,12)+(q[1].length>12?"…":"");
+
+lab.append(cb,sp);
+grid.appendChild(lab);
+});
+
+g.append(t,grid);
+box.appendChild(g);
+});
+}
+
+function renderBank(){
+var box=$("bankList");
+box.innerHTML="";
+
+D.forEach(function(q,i){
+var d=document.createElement("div");
+d.className="bank-card";
+
+var html=
+'<div class="bank-unit">'+q[0]+'</div>'+
+'<div class="bank-zh">'+(i+1)+'. '+q[1]+'</div>'+
+'<div class="bank-en">'+q[2]+'</div>';
+
+if(q[3]&&q[3].length){
+html+='<div class="bank-alt">其他可接受答案：'+q[3].join("／")+'</div>';
+}
+
+d.innerHTML=html;
+box.appendChild(d);
+});
+}
+
+// 將英文句子轉換為單字陣列
+function wd(s){
+return (s.toLowerCase().match(/[a-z0-9]+(?:'[a-z0-9]+)*/g)||[]);
+}
+
+// 將常見縮寫展開
+function expandContractions(s){
+return s.toLowerCase()
+.replace(/\bwon't\b/g,"will not")
+.replace(/\bcan't\b/g,"can not")
+.replace(/\bshan't\b/g,"shall not")
+.replace(/\bain't\b/g,"is not")
+.replace(/\b(let's)\b/g,"let us")
+.replace(/\b(i'm)\b/g,"i am")
+.replace(/\b(you're)\b/g,"you are")
+.replace(/\b(we're)\b/g,"we are")
+.replace(/\b(they're)\b/g,"they are")
+.replace(/\b(he's)\b/g,"he is")
+.replace(/\b(she's)\b/g,"she is")
+.replace(/\b(it's)\b/g,"it is")
+.replace(/\b(what's)\b/g,"what is")
+.replace(/\b(there's)\b/g,"there is")
+.replace(/\b(i've)\b/g,"i have")
+.replace(/\b(you've)\b/g,"you have")
+.replace(/\b(we've)\b/g,"we have")
+.replace(/\b(they've)\b/g,"they have")
+.replace(/\b(i'll)\b/g,"i will")
+.replace(/\b(you'll)\b/g,"you will")
+.replace(/\b(he'll)\b/g,"he will")
+.replace(/\b(she'll)\b/g,"she will")
+.replace(/\b(we'll)\b/g,"we will")
+.replace(/\b(they'll)\b/g,"they will")
+.replace(/\b(i'd)\b/g,"i would")
+.replace(/\b(you'd)\b/g,"you would")
+.replace(/\b(he'd)\b/g,"he would")
+.replace(/\b(she'd)\b/g,"she would")
+.replace(/\b(we'd)\b/g,"we would")
+.replace(/\b(they'd)\b/g,"they would")
+.replace(/\b(don't)\b/g,"do not")
+.replace(/\b(doesn't)\b/g,"does not")
+.replace(/\b(didn't)\b/g,"did not")
+.replace(/\b(isn't)\b/g,"is not")
+.replace(/\b(aren't)\b/g,"are not")
+.replace(/\b(wasn't)\b/g,"was not")
+.replace(/\b(weren't)\b/g,"were not")
+.replace(/\b(haven't)\b/g,"have not")
+.replace(/\b(hasn't)\b/g,"has not")
+.replace(/\b(hadn't)\b/g,"had not")
+.replace(/\b(wouldn't)\b/g,"would not")
+.replace(/\b(shouldn't)\b/g,"should not")
+.replace(/\b(couldn't)\b/g,"could not")
+.replace(/\b(mustn't)\b/g,"must not")
+.replace(/\b(needn't)\b/g,"need not");
+
+return s;
+}
+
+// 單字順序比對
+function compareWords(userAnswer,reference){
+var Uwords=wd(expandContractions(userAnswer));
+var Rwords=wd(expandContractions(reference));
+
+var hit=0;
+var len=Rwords.length;
+
+for(var i=0;i<Math.min(Uwords.length,Rwords.length);i++){
+if(Uwords[i]===Rwords[i]){
+hit++;
+}
+}
+
+return [hit,len];
+}
+
+// 評分：比較標準答案及所有替代答案
+function mark(userAnswer,question){
+var answers=[question[2]].concat(question[3]||[]);
+var best=[0,wd(question[2]).length];
+
+answers.forEach(function(answer){
+var result=compareWords(userAnswer,answer);
+if(result[0]>best[0]){
+best=result;
+}
+});
+
+return best;
+}
+
+function start(){
+if(!sel.size){
+alert("請至少選擇一道題目。");
+return;
+}
+
+cur=Array.from(sel).sort(function(a,b){return a-b});
+answers={};
+submitted=false;
+
+view("v-quiz");
+$("total").style.display="none";
+$("submit").disabled=false;
+
+renderQuiz();
+}
+
+function renderQuiz(){
+var box=$("cards");
+box.innerHTML="";
+
+cur.forEach(function(idx,n){
+var q=D[idx];
+var d=document.createElement("div");
+d.className="card";
+
+var meta=document.createElement("div");
+meta.className="meta";
+meta.innerHTML='<span>第 '+(n+1)+' / '+cur.length+' 題（'+q[0]+'）</span><span>範圍：'+cur.length+' 題</span>';
+
+var question=document.createElement("div");
+question.className="q";
+question.textContent=q[1];
+
+var ta=document.createElement("textarea");
+ta.dataset.i=n;
+ta.placeholder="請輸入英文翻譯...";
+ta.value=answers[n]||"";
+ta.disabled=submitted;
+
+ta.oninput=function(){
+answers[n]=ta.value;
+};
+
+var res=document.createElement("div");
+res.className="res";
+res.id="res-"+n;
+
+var score=document.createElement("div");
+score.className="score";
+score.id="score-"+n;
+
+var ref=document.createElement("div");
+ref.className="ref";
+ref.textContent="參考答案："+q[2];
+
+res.append(score,ref);
+d.append(meta,question,ta,res);
+box.appendChild(d);
+});
+}
+
+function submit(){
+if(submitted)return;
+
+var th=0,tm=0;
+
+cur.forEach(function(idx,n){
+var q=D[idx];
+var ta=document.querySelector('textarea[data-i="'+n+'"]');
+var r=mark(ta.value,q);
+
+th+=r[0];
+tm+=r[1];
+
+var res=$("res-"+n);
+$("score-"+n).textContent="得分："+r[0]+" / "+r[1];
+
+res.className="res "+(
+r[0]===r[1]?"ok":
+r[0]>0?"part":""
+);
+
+res.style.display="block";
+ta.disabled=true;
+});
+
+$("total").textContent="總分："+th+" / "+tm+
+"（"+(tm?Math.round(th/tm*100):0)+" 分）";
+
+$("total").style.display="block";
+$("submit").disabled=true;
+submitted=true;
+}
+
+$("goQuiz").onclick=function(){
+renderList();
+view("v-scope");
+};
+
+$("goBank").onclick=function(){
+renderBank();
+view("v-bank");
+};
+
+$("back1").onclick=function(){
+view("v-home");
+};
+
+$("back2").onclick=function(){
+view("v-scope");
+};
+
+$("back3").onclick=function(){
+view("v-home");
+};
+
+$("all").onclick=function(){
+sel=new Set(D.map(function(_,i){return i}));
+renderList();
+};
+
+$("clear").onclick=function(){
+sel.clear();
+renderList();
+};
+
+$("inv").onclick=function(){
+var n=new Set();
+D.forEach(function(_,i){
+if(!sel.has(i))n.add(i);
+});
+sel=n;
+renderList();
+};
+
+$("start").onclick=start;
+
+$("submit").onclick=submit;
+
+$("retry").onclick=function(){
+if(!cur.length)return;
+start();
+};
+
+renderList();
+</script>
+</body>
+</html>
