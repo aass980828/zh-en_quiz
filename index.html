@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -11,7 +10,8 @@
 --sub:#6b6a66;--line:#e4e2db;
 --accent:#2f6fed;--accent-soft:#e6eefe;
 --ok:#1f9d55;--ok-soft:#e3f5ea;
---warn:#b45309;--warn-soft:#fef3c7
+--warn:#b45309;--warn-soft:#fef3c7;
+--bad:#dc2626;--bad-soft:#fee2e2
 }
 @media(prefers-color-scheme:dark){
 :root{
@@ -19,7 +19,8 @@
 --sub:#a3a29b;--line:#33332f;
 --accent:#7aa2ff;--accent-soft:#232c45;
 --ok:#4cc582;--ok-soft:#1c3226;
---warn:#fbbf24;--warn-soft:#332a12
+--warn:#fbbf24;--warn-soft:#332a12;
+--bad:#f87171;--bad-soft:#3a1d1d
 }}
 *{box-sizing:border-box}
 body{
@@ -86,8 +87,12 @@ border-left:4px solid var(--accent);display:none
 }
 .res.ok{background:var(--ok-soft);border-left-color:var(--ok)}
 .res.part{background:var(--warn-soft);border-left-color:var(--warn)}
-.score{font-weight:700;margin-bottom:4px}
-.ref{color:var(--sub);font-size:14px}
+.score{font-weight:700;margin-bottom:6px}
+.ref{color:var(--sub);font-size:14px;margin-top:6px}
+.diff{font-size:14px;line-height:1.7;margin-top:6px;word-break:break-word}
+.tok-ok{background:var(--ok-soft);color:var(--ok);padding:1px 5px;border-radius:6px;font-weight:600}
+.tok-miss{background:var(--bad-soft);color:var(--bad);padding:1px 5px;border-radius:6px;text-decoration:line-through}
+.tok-extra{background:var(--warn-soft);color:var(--warn);padding:1px 5px;border-radius:6px}
 .total{
 background:var(--card);border:1px solid var(--line);
 border-radius:14px;padding:16px;text-align:center;
@@ -108,7 +113,7 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 <section id="v-home">
 <p class="desc">
 選擇單元與題目範圍，一次寫完所有題目後再交卷對答案。<br>
-評分方式：依照單字順序比對，一字一分，支援縮寫。
+評分方式：依順序比對（LCS 容錯漏字），一字一分，支援常見縮寫。
 </p>
 <div class="actions">
 <button class="btn primary" id="goQuiz">
@@ -153,9 +158,6 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 </main>
 
 <script>
-// 題庫格式：
-// [單元, 中文題目, 標準答案, 可接受的替代答案]
-
 var D=[
 ["U17","我不認為做所有的家事是媽媽的責任",
 "I don't think that doing all the housework is a mother's responsibility.",
@@ -320,6 +322,12 @@ box.appendChild(g);
 });
 }
 
+function escapeHtml(s){
+return s.replace(/[&<>"']/g,function(m){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];
+});
+}
+
 function renderBank(){
 var box=$("bankList");
 box.innerHTML="";
@@ -329,12 +337,12 @@ var d=document.createElement("div");
 d.className="bank-card";
 
 var html=
-'<div class="bank-unit">'+q[0]+'</div>'+
-'<div class="bank-zh">'+(i+1)+'. '+q[1]+'</div>'+
-'<div class="bank-en">'+q[2]+'</div>';
+'<div class="bank-unit">'+escapeHtml(q[0])+'</div>'+
+'<div class="bank-zh">'+(i+1)+'. '+escapeHtml(q[1])+'</div>'+
+'<div class="bank-en">'+escapeHtml(q[2])+'</div>';
 
 if(q[3]&&q[3].length){
-html+='<div class="bank-alt">其他可接受答案：'+q[3].join("／")+'</div>';
+html+='<div class="bank-alt">其他可接受答案：'+q[3].map(escapeHtml).join("／")+'</div>';
 }
 
 d.innerHTML=html;
@@ -342,93 +350,88 @@ box.appendChild(d);
 });
 }
 
-// 將英文句子轉換為單字陣列
-function wd(s){
-return (s.toLowerCase().match(/[a-z0-9]+(?:'[a-z0-9]+)*/g)||[]);
-}
-
-// 將常見縮寫展開
+// 統一撇號並展開常見縮寫（修正原本未 return 展開結果的 Bug）
 function expandContractions(s){
-return s.toLowerCase()
-.replace(/\bwon't\b/g,"will not")
-.replace(/\bcan't\b/g,"can not")
-.replace(/\bshan't\b/g,"shall not")
-.replace(/\bain't\b/g,"is not")
-.replace(/\b(let's)\b/g,"let us")
-.replace(/\b(i'm)\b/g,"i am")
-.replace(/\b(you're)\b/g,"you are")
-.replace(/\b(we're)\b/g,"we are")
-.replace(/\b(they're)\b/g,"they are")
-.replace(/\b(he's)\b/g,"he is")
-.replace(/\b(she's)\b/g,"she is")
-.replace(/\b(it's)\b/g,"it is")
-.replace(/\b(what's)\b/g,"what is")
-.replace(/\b(there's)\b/g,"there is")
-.replace(/\b(i've)\b/g,"i have")
-.replace(/\b(you've)\b/g,"you have")
-.replace(/\b(we've)\b/g,"we have")
-.replace(/\b(they've)\b/g,"they have")
-.replace(/\b(i'll)\b/g,"i will")
-.replace(/\b(you'll)\b/g,"you will")
-.replace(/\b(he'll)\b/g,"he will")
-.replace(/\b(she'll)\b/g,"she will")
-.replace(/\b(we'll)\b/g,"we will")
-.replace(/\b(they'll)\b/g,"they will")
-.replace(/\b(i'd)\b/g,"i would")
-.replace(/\b(you'd)\b/g,"you would")
-.replace(/\b(he'd)\b/g,"he would")
-.replace(/\b(she'd)\b/g,"she would")
-.replace(/\b(we'd)\b/g,"we would")
-.replace(/\b(they'd)\b/g,"they would")
-.replace(/\b(don't)\b/g,"do not")
-.replace(/\b(doesn't)\b/g,"does not")
-.replace(/\b(didn't)\b/g,"did not")
-.replace(/\b(isn't)\b/g,"is not")
-.replace(/\b(aren't)\b/g,"are not")
-.replace(/\b(wasn't)\b/g,"was not")
-.replace(/\b(weren't)\b/g,"were not")
-.replace(/\b(haven't)\b/g,"have not")
-.replace(/\b(hasn't)\b/g,"has not")
-.replace(/\b(hadn't)\b/g,"had not")
-.replace(/\b(wouldn't)\b/g,"would not")
-.replace(/\b(shouldn't)\b/g,"should not")
-.replace(/\b(couldn't)\b/g,"could not")
-.replace(/\b(mustn't)\b/g,"must not")
-.replace(/\b(needn't)\b/g,"need not");
-
-return s;
+var out=s.toLowerCase().replace(/[’‘]/g,"'");
+var map=[
+["won't","will not"],["can't","can not"],["shan't","shall not"],["ain't","is not"],
+["let's","let us"],["i'm","i am"],["you're","you are"],["we're","we are"],["they're","they are"],
+["he's","he is"],["she's","she is"],["it's","it is"],["what's","what is"],["there's","there is"],
+["i've","i have"],["you've","you have"],["we've","we have"],["they've","they have"],
+["i'll","i will"],["you'll","you will"],["he'll","he will"],["she'll","she will"],
+["we'll","we will"],["they'll","they will"],
+["i'd","i would"],["you'd","you would"],["he'd","he would"],["she'd","she would"],
+["we'd","we would"],["they'd","they would"],
+["don't","do not"],["doesn't","does not"],["didn't","did not"],
+["isn't","is not"],["aren't","are not"],["wasn't","was not"],["weren't","were not"],
+["haven't","have not"],["hasn't","has not"],["hadn't","had not"],
+["wouldn't","would not"],["shouldn't","should not"],["couldn't","could not"],
+["mustn't","must not"],["needn't","need not"]
+];
+map.forEach(function(pair){
+out=out.replace(new RegExp("\\b"+pair[0].replace("'","\\'")+"\\b","g"),pair[1]);
+});
+return out;
 }
 
-// 單字順序比對
-function compareWords(userAnswer,reference){
-var Uwords=wd(expandContractions(userAnswer));
-var Rwords=wd(expandContractions(reference));
+function wd(s){
+return expandContractions(s).match(/[a-z0-9]+(?:'[a-z0-9]+)*/g)||[];
+}
 
-var hit=0;
-var len=Rwords.length;
+// LCS 單字序列比對：回傳命中文數、參考總數、與對照標記陣列
+function alignWords(userAnswer,reference){
+var u=wd(userAnswer);
+var r=wd(reference);
+var m=u.length,n=r.length;
 
-for(var i=0;i<Math.min(Uwords.length,Rwords.length);i++){
-if(Uwords[i]===Rwords[i]){
-hit++;
+var dp=Array.from({length:m+1},function(){return new Array(n+1).fill(0);});
+for(var i=1;i<=m;i++){
+for(var j=1;j<=n;j++){
+if(u[i-1]===r[j-1]) dp[i][j]=dp[i-1][j-1]+1;
+else dp[i][j]=Math.max(dp[i-1][j],dp[i][j-1]);
 }
 }
 
-return [hit,len];
+var ops=[];
+var i=m,j=n;
+while(i>0||j>0){
+if(i>0&&j>0&&u[i-1]===r[j-1]){
+ops.push({type:"ok",word:r[j-1]});
+i--;j--;
+}else if(j>0&&(i===0||dp[i][j-1]>=dp[i-1][j])){
+ops.push({type:"miss",word:r[j-1]});
+j--;
+}else{
+ops.push({type:"extra",word:u[i-1]});
+i--;
+}
+}
+ops.reverse();
+
+return {hit:dp[m][n],len:n,ops:ops};
 }
 
-// 評分：比較標準答案及所有替代答案
 function mark(userAnswer,question){
-var answers=[question[2]].concat(question[3]||[]);
-var best=[0,wd(question[2]).length];
+var candidates=[question[2]].concat(question[3]||[]);
+var best=null;
 
-answers.forEach(function(answer){
-var result=compareWords(userAnswer,answer);
-if(result[0]>best[0]){
-best=result;
+candidates.forEach(function(ref){
+var res=alignWords(userAnswer,ref);
+if(!best||res.hit>best.hit||(res.hit===best.hit&&res.len<best.len)){
+best=res;
 }
 });
 
 return best;
+}
+
+function renderDiff(ops){
+return ops.map(function(op){
+var w=escapeHtml(op.word);
+if(op.type==="ok") return '<span class="tok-ok">'+w+'</span>';
+if(op.type==="miss") return '<span class="tok-miss">'+w+'</span>';
+return '<span class="tok-extra">+'+w+'</span>';
+}).join(" ");
 }
 
 function start(){
@@ -459,7 +462,7 @@ d.className="card";
 
 var meta=document.createElement("div");
 meta.className="meta";
-meta.innerHTML='<span>第 '+(n+1)+' / '+cur.length+' 題（'+q[0]+'）</span><span>範圍：'+cur.length+' 題</span>';
+meta.innerHTML='<span>第 '+(n+1)+' / '+cur.length+' 題（'+escapeHtml(q[0])+'）</span><span>範圍：'+cur.length+' 題</span>';
 
 var question=document.createElement("div");
 question.className="q";
@@ -483,11 +486,15 @@ var score=document.createElement("div");
 score.className="score";
 score.id="score-"+n;
 
+var diff=document.createElement("div");
+diff.className="diff";
+diff.id="diff-"+n;
+
 var ref=document.createElement("div");
 ref.className="ref";
 ref.textContent="參考答案："+q[2];
 
-res.append(score,ref);
+res.append(score,diff,ref);
 d.append(meta,question,ta,res);
 box.appendChild(d);
 });
@@ -503,15 +510,16 @@ var q=D[idx];
 var ta=document.querySelector('textarea[data-i="'+n+'"]');
 var r=mark(ta.value,q);
 
-th+=r[0];
-tm+=r[1];
+th+=r.hit;
+tm+=r.len;
 
 var res=$("res-"+n);
-$("score-"+n).textContent="得分："+r[0]+" / "+r[1];
+$("score-"+n).textContent="得分："+r.hit+" / "+r.len;
+$("diff-"+n).innerHTML="比對："+renderDiff(r.ops);
 
 res.className="res "+(
-r[0]===r[1]?"ok":
-r[0]>0?"part":""
+r.hit===r.len?"ok":
+r.hit>0?"part":""
 );
 
 res.style.display="block";
