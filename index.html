@@ -92,7 +92,6 @@ border-left:4px solid var(--accent);display:none
 .diff{font-size:14px;line-height:1.7;margin-top:6px;word-break:break-word}
 .tok-ok{background:var(--ok-soft);color:var(--ok);padding:1px 5px;border-radius:6px;font-weight:600}
 .tok-miss{background:var(--bad-soft);color:var(--bad);padding:1px 5px;border-radius:6px;text-decoration:line-through}
-.tok-extra{background:var(--warn-soft);color:var(--warn);padding:1px 5px;border-radius:6px}
 .total{
 background:var(--card);border:1px solid var(--line);
 border-radius:14px;padding:16px;text-align:center;
@@ -113,7 +112,7 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 <section id="v-home">
 <p class="desc">
 選擇單元與題目範圍，一次寫完所有題目後再交卷對答案。<br>
-評分方式：依順序比對（LCS 容錯漏字），一字一分，支援常見縮寫。
+評分方式：只要單字有出現在參考答案中就給分（不分順序、去重），支援常見縮寫。
 </p>
 <div class="actions">
 <button class="btn primary" id="goQuiz">
@@ -350,7 +349,6 @@ box.appendChild(d);
 });
 }
 
-// 統一撇號並展開常見縮寫（修正原本未 return 展開結果的 Bug）
 function expandContractions(s){
 var out=s.toLowerCase().replace(/[’‘]/g,"'");
 var map=[
@@ -378,47 +376,25 @@ function wd(s){
 return expandContractions(s).match(/[a-z0-9]+(?:'[a-z0-9]+)*/g)||[];
 }
 
-// LCS 單字序列比對：回傳命中文數、參考總數、與對照標記陣列
-function alignWords(userAnswer,reference){
-var u=wd(userAnswer);
-var r=wd(reference);
-var m=u.length,n=r.length;
-
-var dp=Array.from({length:m+1},function(){return new Array(n+1).fill(0);});
-for(var i=1;i<=m;i++){
-for(var j=1;j<=n;j++){
-if(u[i-1]===r[j-1]) dp[i][j]=dp[i-1][j-1]+1;
-else dp[i][j]=Math.max(dp[i-1][j],dp[i][j-1]);
-}
-}
-
-var ops=[];
-var i=m,j=n;
-while(i>0||j>0){
-if(i>0&&j>0&&u[i-1]===r[j-1]){
-ops.push({type:"ok",word:r[j-1]});
-i--;j--;
-}else if(j>0&&(i===0||dp[i][j-1]>=dp[i-1][j])){
-ops.push({type:"miss",word:r[j-1]});
-j--;
-}else{
-ops.push({type:"extra",word:u[i-1]});
-i--;
-}
-}
-ops.reverse();
-
-return {hit:dp[m][n],len:n,ops:ops};
-}
-
+// 只要單字有出現在參考答案集合中就算對（去重、不分順序）
 function mark(userAnswer,question){
 var candidates=[question[2]].concat(question[3]||[]);
+var userSet=new Set(wd(userAnswer));
 var best=null;
 
 candidates.forEach(function(ref){
-var res=alignWords(userAnswer,ref);
-if(!best||res.hit>best.hit||(res.hit===best.hit&&res.len<best.len)){
-best=res;
+var refWords=wd(ref);
+var refSet=new Set(refWords);
+var hit=0;
+refSet.forEach(function(w){
+if(userSet.has(w))hit++;
+});
+var len=refSet.size;
+var ops=refWords.map(function(w){
+return {type:userSet.has(w)?"ok":"miss",word:w};
+});
+if(!best||hit>best.hit||(hit===best.hit&&len<best.len)){
+best={hit:hit,len:len,ops:ops};
 }
 });
 
@@ -429,8 +405,7 @@ function renderDiff(ops){
 return ops.map(function(op){
 var w=escapeHtml(op.word);
 if(op.type==="ok") return '<span class="tok-ok">'+w+'</span>';
-if(op.type==="miss") return '<span class="tok-miss">'+w+'</span>';
-return '<span class="tok-extra">+'+w+'</span>';
+return '<span class="tok-miss">'+w+'</span>';
 }).join(" ");
 }
 
@@ -515,7 +490,7 @@ tm+=r.len;
 
 var res=$("res-"+n);
 $("score-"+n).textContent="得分："+r.hit+" / "+r.len;
-$("diff-"+n).innerHTML="比對："+renderDiff(r.ops);
+$("diff-"+n).innerHTML="命中對照："+renderDiff(r.ops);
 
 res.className="res "+(
 r.hit===r.len?"ok":
