@@ -28,20 +28,32 @@ margin:0;background:var(--bg);color:var(--text);
 font-family:-apple-system,"PingFang TC","Noto Sans TC",
 "Microsoft JhengHei",sans-serif;line-height:1.5;
 padding-top:env(safe-area-inset-top,0px);
-padding-bottom:env(safe-area-inset-bottom,0px)
+padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)
 }
-main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:26px;margin:0 0 6px;line-height:1.25}
+main{max-width:640px;margin:0 auto;padding:18px 16px 32px}
+.topbar{
+display:flex;align-items:center;gap:10px;
+margin-bottom:14px;min-height:36px
+}
+.icon-btn{
+display:inline-flex;align-items:center;justify-content:center;gap:4px;
+border:1px solid var(--line);background:var(--card);color:var(--text);
+border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;
+cursor:pointer;flex-shrink:0
+}
+.icon-btn:active{transform:scale(.97)}
+h1{font-size:24px;margin:0;line-height:1.25;flex:1}
+.crumb{font-size:13px;color:var(--sub);white-space:nowrap}
 .desc{font-size:15px;color:var(--sub);margin:0 0 16px}
 .card,.bank-card{
 background:var(--card);border:1px solid var(--line);
-border-radius:14px;padding:16px;margin-bottom:12px
+border-radius:16px;padding:16px;margin-bottom:12px
 }
 .btn{
 display:flex;justify-content:space-between;align-items:center;
 width:100%;border:1px solid var(--line);
 background:var(--card);color:var(--text);
-border-radius:12px;padding:14px 16px;
+border-radius:14px;padding:15px 16px;
 font:inherit;cursor:pointer;text-align:left
 }
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -50,25 +62,58 @@ font:inherit;cursor:pointer;text-align:left
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .bar button{
 border:1px solid var(--line);background:var(--card);
-color:var(--text);border-radius:99px;
-padding:8px 14px;font:inherit;cursor:pointer
+color:var(--text);border-radius:999px;
+padding:8px 14px;font:inherit;font-size:14px;cursor:pointer
 }
 .bar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .bar button:disabled{opacity:.4;cursor:not-allowed}
-.unit{margin-bottom:14px}
+.unit-head{
+display:flex;align-items:center;justify-content:space-between;gap:8px;
+margin-bottom:12px
+}
 .unit-title{
 display:flex;align-items:center;gap:8px;
 font-size:15px;font-weight:700;color:var(--accent);
-margin-bottom:8px;cursor:pointer
+cursor:pointer;margin:0
 }
-.grid{display:flex;flex-wrap:wrap;gap:8px}
+.unit-count{
+font-size:12px;color:var(--sub);background:var(--bg);
+border:1px solid var(--line);border-radius:999px;padding:2px 9px
+}
+.grid{display:flex;flex-direction:column;gap:8px}
 .item{
-display:flex;align-items:center;gap:6px;
+display:flex;align-items:center;gap:10px;
 background:var(--bg);border:1px solid var(--line);
-padding:6px 10px;border-radius:99px;
-font-size:13px;cursor:pointer
+padding:10px 12px;border-radius:12px;
+font-size:14px;cursor:pointer;transition:border-color .15s,background .15s
 }
-.item input,.unit-title input{accent-color:var(--accent);cursor:pointer}
+.item.checked{
+background:var(--accent-soft);border-color:var(--accent)
+}
+.item input,.unit-title input{
+width:17px;height:17px;margin:0;accent-color:var(--accent);
+cursor:pointer;flex-shrink:0
+}
+.item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sticky-bar{
+position:fixed;left:0;right:0;bottom:0;
+background:color-mix(in srgb,var(--card) 92%,transparent);
+backdrop-filter:blur(10px);
+border-top:1px solid var(--line);
+padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
+z-index:20
+}
+.sticky-inner{
+max-width:640px;margin:0 auto;
+display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.sticky-info{font-size:14px;color:var(--sub)}
+.sticky-info strong{color:var(--text);font-size:16px}
+.sticky-start{
+border:0;background:var(--accent);color:#fff;
+border-radius:999px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer
+}
+.sticky-start:disabled{opacity:.45;cursor:not-allowed}
 .meta{
 display:flex;justify-content:space-between;
 font-size:13px;color:var(--sub);margin-bottom:8px
@@ -94,7 +139,7 @@ border-left:4px solid var(--accent);display:none
 .tok-miss{background:var(--bad-soft);color:var(--bad);padding:1px 5px;border-radius:6px;text-decoration:line-through}
 .total{
 background:var(--card);border:1px solid var(--line);
-border-radius:14px;padding:16px;text-align:center;
+border-radius:16px;padding:16px;text-align:center;
 font-size:20px;font-weight:700;margin:14px 0;display:none
 }
 .bank-unit{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
@@ -107,7 +152,11 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 <body>
 <main>
 
+<div class="topbar">
+<button class="icon-btn hide" id="topBack" type="button" aria-label="返回上一步">← 返回</button>
 <h1>中翻英自我測驗</h1>
+<span class="crumb" id="crumb">首頁</span>
+</div>
 
 <section id="v-home">
 <p class="desc">
@@ -115,11 +164,11 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 評分方式：只要單字有出現在參考答案中就給分（不分順序、去重），支援常見縮寫。
 </p>
 <div class="actions">
-<button class="btn primary" id="goQuiz">
+<button class="btn primary" id="goQuiz" type="button">
 <span>開始測驗</span>
 <small>選擇範圍 → 作答 → 交卷評分</small>
 </button>
-<button class="btn" id="goBank">
+<button class="btn" id="goBank" type="button">
 <span>完整題庫</span>
 <small>檢視所有單元與中英對照</small>
 </button>
@@ -127,13 +176,18 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 </section>
 
 <section id="v-scope" class="hide">
-<div id="list"></div>
 <div class="bar">
-<button id="all">全選</button>
-<button id="clear">清除</button>
-<button id="inv">反選</button>
-<button class="primary" id="start">開始測驗</button>
-<button id="back1">返回主畫面</button>
+<button id="all" type="button">全選</button>
+<button id="clear" type="button">清除</button>
+<button id="inv" type="button">反選</button>
+<button id="back1" type="button">返回主畫面</button>
+</div>
+<div id="list"></div>
+<div class="sticky-bar" id="stickyScope">
+<div class="sticky-inner">
+<div class="sticky-info">已選 <strong id="selCount">0</strong> / <span id="totalCount">0</span> 題</div>
+<button class="sticky-start" id="start" type="button">開始測驗</button>
+</div>
 </div>
 </section>
 
@@ -141,16 +195,16 @@ font-size:20px;font-weight:700;margin:14px 0;display:none
 <div id="cards"></div>
 <div class="total" id="total"></div>
 <div class="bar" style="justify-content:center">
-<button class="primary" id="submit">交卷對答案</button>
-<button id="retry">重新測驗</button>
-<button id="back2">返回選擇範圍</button>
+<button class="primary" id="submit" type="button">交卷對答案</button>
+<button id="retry" type="button">重新測驗</button>
+<button id="back2" type="button">返回選擇範圍</button>
 </div>
 </section>
 
 <section id="v-bank" class="hide">
 <div id="bankList"></div>
 <div class="bar" style="justify-content:center">
-<button id="back3">返回主畫面</button>
+<button id="back3" type="button">返回主畫面</button>
 </div>
 </section>
 
@@ -243,12 +297,38 @@ var $=function(id){return document.getElementById(id)};
 var U={},sel=new Set(),cur=[];
 var answers={};
 var submitted=false;
+var currentView="v-home";
+var crumbMap={"v-home":"首頁","v-scope":"選擇範圍","v-quiz":"作答中","v-bank":"完整題庫"};
 
-function view(id){
+function applyView(id){
+currentView=id;
 ["v-home","v-scope","v-quiz","v-bank"].forEach(function(v){
 $(v).classList.toggle("hide",v!==id);
 });
+$("crumb").textContent=crumbMap[id]||"";
+$("topBack").classList.toggle("hide",id==="v-home");
+window.scrollTo({top:0,behavior:"instant"});
 }
+
+function view(id,push){
+if(push===undefined)push=true;
+if(id===currentView)return;
+if(push){
+try{history.pushState({view:id},"","#"+id.replace("v-",""));}catch(e){}
+}
+applyView(id);
+}
+
+window.addEventListener("popstate",function(e){
+var target=(e.state&&e.state.view)||"v-home";
+if(target==="v-scope")renderList();
+if(target==="v-bank")renderBank();
+applyView(target);
+});
+
+try{
+history.replaceState({view:"v-home"},"","#home");
+}catch(e){}
 
 function groups(){
 U={};
@@ -259,14 +339,23 @@ U[q[0]].push(i);
 return Object.keys(U);
 }
 
+function updateSelSummary(){
+$("selCount").textContent=sel.size;
+$("totalCount").textContent=D.length;
+$("start").disabled=sel.size===0;
+}
+
 function renderList(){
 var box=$("list");
 box.innerHTML="";
 
 groups().forEach(function(u){
 var ids=U[u];
-var g=document.createElement("div");
-g.className="unit";
+var card=document.createElement("div");
+card.className="card";
+
+var head=document.createElement("div");
+head.className="unit-head";
 
 var t=document.createElement("label");
 t.className="unit-title";
@@ -287,22 +376,28 @@ renderList();
 };
 
 var s=document.createElement("span");
-s.textContent=u+"（點擊全選／取消本單元）";
+s.textContent=u+" 全選";
 t.append(c,s);
+
+var cnt=document.createElement("span");
+cnt.className="unit-count";
+cnt.textContent=n+" / "+ids.length;
+
+head.append(t,cnt);
 
 var grid=document.createElement("div");
 grid.className="grid";
 
 ids.forEach(function(i){
 var q=D[i];
+var checked=sel.has(i);
 var lab=document.createElement("label");
-lab.className="item";
+lab.className="item"+(checked?" checked":"");
 
 var cb=document.createElement("input");
 cb.type="checkbox";
-cb.className="qcb-"+u;
 cb.dataset.i=i;
-cb.checked=sel.has(i);
+cb.checked=checked;
 
 cb.onchange=function(){
 cb.checked?sel.add(i):sel.delete(i);
@@ -310,15 +405,17 @@ renderList();
 };
 
 var sp=document.createElement("span");
-sp.textContent=q[1].slice(0,12)+(q[1].length>12?"…":"");
+sp.textContent=q[1];
 
 lab.append(cb,sp);
 grid.appendChild(lab);
 });
 
-g.append(t,grid);
-box.appendChild(g);
+card.append(head,grid);
+box.appendChild(card);
 });
+
+updateSelSummary();
 }
 
 function escapeHtml(s){
@@ -376,7 +473,6 @@ function wd(s){
 return expandContractions(s).match(/[a-z0-9]+(?:'[a-z0-9]+)*/g)||[];
 }
 
-// 只要單字有出現在參考答案集合中就算對（去重、不分順序）
 function mark(userAnswer,question){
 var candidates=[question[2]].concat(question[3]||[]);
 var userSet=new Set(wd(userAnswer));
@@ -509,6 +605,10 @@ $("submit").disabled=true;
 submitted=true;
 }
 
+$("topBack").onclick=function(){
+history.back();
+};
+
 $("goQuiz").onclick=function(){
 renderList();
 view("v-scope");
@@ -524,6 +624,7 @@ view("v-home");
 };
 
 $("back2").onclick=function(){
+renderList();
 view("v-scope");
 };
 
@@ -556,7 +657,11 @@ $("submit").onclick=submit;
 
 $("retry").onclick=function(){
 if(!cur.length)return;
-start();
+answers={};
+submitted=false;
+$("total").style.display="none";
+$("submit").disabled=false;
+renderQuiz();
 };
 
 renderList();
